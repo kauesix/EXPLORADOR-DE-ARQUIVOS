@@ -22,7 +22,7 @@ namespace Explorador
         readonly Action<string, bool> changed; readonly DispatcherTimer wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         readonly StackPanel body = new StackPanel { Margin = new Thickness(16, 6, 16, 16) }; readonly TextBlock title = Ui.Label("", 12.5); readonly Button min;
         readonly Ellipse dot = new Ellipse { Width = 16, Height = 16, StrokeThickness = 1 }; readonly Border sample = new Border { Width = 32, Height = 32, BorderThickness = new Thickness(1) };
-        readonly Canvas ring = new Canvas { Width = Size, Height = Size, Focusable = true, Cursor = Cursors.Hand }, square = new Canvas { Width = Side, Height = Side, Focusable = true, Cursor = Cursors.Cross, ClipToBounds = false };
+        readonly Canvas ring = new Surface { Width = Size, Height = Size, Focusable = true, Cursor = Cursors.Hand }, square = new Surface { Width = Side, Height = Side, Focusable = true, Cursor = Cursors.Cross, ClipToBounds = false };
         readonly Rectangle tone = new Rectangle { Width = Side, Height = Side }; readonly Grid ringKnob = Knob(20), toneKnob = Knob(14); readonly TextBox hex; readonly Button[] targets;
         double h, s = 1, v = 1; bool syncing;
         public string Key { get; private set; }
@@ -38,7 +38,7 @@ namespace Explorador
             var bar = new DockPanel { Height = 40, Background = Brushes.Transparent, MinWidth = 252 }; dot.Margin = new Thickness(14, 0, 10, 0); dot.Res(Shape.StrokeProperty, "Line");
             var x = Ui.Button(Icons.Make("Close", 14), "Fechar seletor", Close, 32, 32); x.Margin = new Thickness(0, 0, 4, 0); min = Ui.Button(null, null, () => Minimize(body.IsVisible), 32, 32); DockPanel.SetDock(x, Dock.Right); DockPanel.SetDock(min, Dock.Right);
             bar.Children.Add(x); bar.Children.Add(min); bar.Children.Add(dot); bar.Children.Add(title); root.Children.Add(bar); root.Children.Add(body);
-            bar.MouseLeftButtonDown += (o, e) => { if (e.ClickCount == 2) { Minimize(body.IsVisible); return; } DragMove(); Fit(); };
+            bar.MouseLeftButtonDown += (o, e) => { DragMove(); Fit(); };
 
             var pick = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12) };
             targets = new[] { ("destaque", "Destaque"), ("pastas", "Pastas") }.Select(t => { var b = new Button { Content = t.Item2, Tag = t.Item1, Height = 32, MinWidth = 96, Margin = new Thickness(4, 0, 4, 0) }; b.Click += (o, e) => Target(t.Item1); pick.Children.Add(b); return b; }).ToArray(); body.Children.Add(pick);
@@ -110,6 +110,8 @@ namespace Explorador
             Left = Math.Max(l, Math.Min(Left, r - ActualWidth)); Top = Math.Max(t, Math.Min(Top, b - ActualHeight));
         }
 
+        /// <summary>Canvas visível para leitores de tela.</summary>
+        class Surface : Canvas { protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new System.Windows.Automation.Peers.FrameworkElementAutomationPeer(this); }
         static class Key_ { public const System.Windows.Input.Key Left = System.Windows.Input.Key.Left, Right = System.Windows.Input.Key.Right, Up = System.Windows.Input.Key.Up, Down = System.Windows.Input.Key.Down, Escape = System.Windows.Input.Key.Escape; }
         static Grid Knob(double d) { var g = new Grid { Width = d, Height = d, IsHitTestVisible = false }; g.Children.Add(new Ellipse { Stroke = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0)), StrokeThickness = 4 }); g.Children.Add(new Ellipse { Stroke = Brushes.White, StrokeThickness = 2, Margin = new Thickness(1) }); return g; }
         static double Clamp(double x) => Math.Max(0, Math.Min(1, x));
