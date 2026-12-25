@@ -26,6 +26,13 @@ namespace Explorador
             // aplica no máximo uma vez por quadro, para o controle deslizante ficar suave
             var queued = false; void Live() { if (queued) return; queued = true; w.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { queued = false; App.LoadTheme(); w.FontFamily = Theme.Font; Dialogs.Frame(w); })); }
 
+            // seletor flutuante, um só para as duas cores
+            ColorPicker picker = null; void Pick(string key)
+            {
+                if (picker == null) { picker = new ColorPicker(w, (k, done) => { Live(); if (done) Personal(); }); picker.Closed += (s, e) => { picker = null; if (w.IsVisible) w.Activate(); }; picker.Target(key); picker.Show(); return; }
+                picker.Target(key); picker.Minimize(false); picker.Activate();
+            }
+
             // ----- Geral -----
             var gen = new StackPanel(); CheckBox C(Panel p, string t, bool v) { var c = new CheckBox { Content = t, IsChecked = v, Margin = new Thickness(0, 0, 8, 10) }; p.Children.Add(c); return c; }
             Head(gen, "Exibição"); var hid = C(gen, "Mostrar arquivos, pastas e unidades ocultos", Settings.ShowHidden); var ext = C(gen, "Mostrar as extensões dos nomes de arquivos", Settings.ShowExt); var chk = C(gen, "Usar caixas de seleção para selecionar itens", Settings.Checks); var cmp = C(gen, "Diminuir o espaço entre itens (exibição compacta)", Settings.Compact); var st = C(gen, "Mostrar barra de status", Settings.Status);
@@ -34,10 +41,10 @@ namespace Explorador
             // ----- Personalização -----
             var per = new StackPanel(); void Personal()
             {
-                per.Children.Clear();
+                per.Children.Clear(); picker?.Sync();
                 Head(per, "Tema"); var themes = new WrapPanel(); foreach (var t in Look.Themes) themes.Children.Add(ThemeCard(t, () => { Look.Set("tema", t.id); Live(); Personal(); })); per.Children.Add(themes);
-                Head(per, "Cor de destaque"); per.Children.Add(Swatches("destaque", "Cor do Windows", () => { Live(); Personal(); }));
-                Head(per, "Cor das pastas"); per.Children.Add(Swatches("pastas", "Original", () => { Live(); Personal(); }));
+                Head(per, "Cor de destaque"); per.Children.Add(Swatches("destaque", "Cor do Windows", () => { Live(); Personal(); }, () => Pick("destaque")));
+                Head(per, "Cor das pastas"); per.Children.Add(Swatches("pastas", "Original", () => { Live(); Personal(); }, () => Pick("pastas")));
 
                 Head(per, "Transparência"); var can = Look.CanEffect;
                 per.Children.Add(Chips(new[] { ("mica", "Mica"), ("acrilico", "Acrílico"), ("nenhum", "Sem transparência") }, can ? Look.Get("efeito") : "nenhum", can, v => { Look.Set("efeito", v); Live(); Personal(); }));
@@ -87,20 +94,21 @@ namespace Explorador
             var btn = Ui.Button(s_, null, pick, double.NaN, 90); btn.Padding = new Thickness(4); btn.Margin = new Thickness(0, 0, 4, 4); System.Windows.Automation.AutomationProperties.SetName(btn, "Tema " + t.name + (sel ? ", selecionado" : "")); return btn;
         }
 
-        static UIElement Swatches(string key, string none, Action changed)
+        static UIElement Swatches(string key, string none, Action changed, Action wheel)
         {
             var p = new WrapPanel(); var cur = Look.Get(key); void Set(string v) { Look.Set(key, v); changed(); }
             var d = Chip(none, cur == "", () => Set("")); d.Margin = new Thickness(0, 0, 10, 6); p.Children.Add(d);
             foreach (var c in Colors_)
             {
                 var on = cur.Equals(c, StringComparison.OrdinalIgnoreCase); var g = new Grid { Width = 26, Height = 26 }; g.Children.Add(new System.Windows.Shapes.Ellipse { Fill = (Brush)new BrushConverter().ConvertFromString(c) }); if (on) { var k = Icons.Make("Check", 16); System.Windows.Documents.TextElement.SetForeground(k, Brushes.White); var h = new Grid(); System.Windows.Documents.TextElement.SetForeground(h, Brushes.White); h.Children.Add(k); g.Children.Add(h); }
-                var b = Ui.Button(g, c, () => Set(c), 31, 34); p.Children.Add(b);
+                var b = Ui.Button(g, c, () => Set(c), 28, 34); p.Children.Add(b);
             }
-            var box = new TextBox { Text = cur, Width = 76, Height = 30, Padding = new Thickness(6, 0, 6, 0), BorderThickness = new Thickness(1), Margin = new Thickness(8, 2, 0, 0), ToolTip = "Outra cor, no formato #RRGGBB (Enter para aplicar)", MaxLength = 7 }; box.Res(Control.BackgroundProperty, "Field").Res(Control.BorderBrushProperty, "Line"); System.Windows.Automation.AutomationProperties.SetName(box, "Outra cor em hexadecimal");
+            var box = new TextBox { Text = cur, Width = 70, Height = 30, Padding = new Thickness(6, 0, 6, 0), BorderThickness = new Thickness(1), Margin = new Thickness(4, 2, 0, 0), ToolTip = "Outra cor, no formato #RRGGBB (Enter para aplicar)", MaxLength = 7 }; box.Res(Control.BackgroundProperty, "Field").Res(Control.BorderBrushProperty, "Line"); System.Windows.Automation.AutomationProperties.SetName(box, "Outra cor em hexadecimal");
             void Commit() { var t = box.Text.Trim(); if (t != "" && t[0] != '#') t = "#" + t; if (t.Equals(Look.Get(key), StringComparison.OrdinalIgnoreCase)) return; if (t == "" || System.Text.RegularExpressions.Regex.IsMatch(t, "^#[0-9a-fA-F]{6}$")) Set(t); else box.Res(Control.BorderBrushProperty, "Warn"); }
             box.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; Commit(); } }; 
-            var hint = Ui.Label("#RRGGBB", 12, "Text2"); hint.IsHitTestVisible = false; hint.Margin = new Thickness(16, 1, 0, 0); hint.Visibility = cur == "" ? Visibility.Visible : Visibility.Collapsed; box.TextChanged += (s, e) => hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
-            var bg = new Grid(); bg.Children.Add(box); bg.Children.Add(hint); p.Children.Add(bg); return p;
+            var hint = Ui.Label("#RRGGBB", 12, "Text2"); hint.IsHitTestVisible = false; hint.Margin = new Thickness(11, 1, 0, 0); hint.Visibility = cur == "" ? Visibility.Visible : Visibility.Collapsed; box.TextChanged += (s, e) => hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+            var bg = new Grid(); bg.Children.Add(box); bg.Children.Add(hint); p.Children.Add(bg);
+            var more = Ui.Button(new Image { Source = ColorPicker.Wheel, Width = 22, Height = 22 }, "Abrir seletor de cores", wheel, 32, 32); more.Margin = new Thickness(4, 1, 0, 0); System.Windows.Automation.AutomationProperties.SetName(more, key == "pastas" ? "Abrir seletor de cor das pastas" : "Abrir seletor de cor de destaque"); p.Children.Add(more); return p;
         }
 
         static Button Chip(string t, bool on, Action a) { var b = Small(t, a); b.Height = 32; if (on) { b.Style = (Style)Application.Current.Resources["AccentBtn"]; System.Windows.Automation.AutomationProperties.SetName(b, t + ", selecionado"); } return b; }
