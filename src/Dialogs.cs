@@ -51,7 +51,7 @@ namespace Explorador
             foreach (var n in new[] { "Sistema", "Claro", "Escuro" }) { var r = new RadioButton { Content = n, IsChecked = cur == n.ToLowerInvariant(), Margin = new Thickness(0, 0, 18, 0) }; r.Res(Control.ForegroundProperty, "Text"); rs.Add(r); th.Children.Add(r); } p.Children.Add(th);
             var bs = new DockPanel(); var win = new Button { Content = "Opções do Windows...", Style = (Style)Application.Current.Resources["Bordered"] }; win.Click += (s, e) => System.Diagnostics.Process.Start("rundll32.exe", "shell32.dll,Options_RunDLL 0"); DockPanel.SetDock(win, Dock.Left); bs.Children.Add(win);
             var rt = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; rt.Children.Add(Btn("OK", true, () => { ok = true; w.Close(); })); rt.Children.Add(Btn("Cancelar", false, () => w.Close())); bs.Children.Add(rt); p.Children.Add(bs);
-            w = Make("Opções", p, 500); w.ShowDialog(); if (!ok) return false;
+            w = Make("Configurações", p, 500); w.ShowDialog(); if (!ok) return false;
             Settings.ShowHidden = hid.IsChecked == true; Settings.ShowExt = ext.IsChecked == true; Settings.Checks = chk.IsChecked == true; Settings.Compact = cmp.IsChecked == true; Settings.Status = st.IsChecked == true;
             Settings.Set("tema", rs.First(r => r.IsChecked == true).Content.ToString().ToLowerInvariant()); Settings.Save(); App.LoadTheme(); return true;
         }

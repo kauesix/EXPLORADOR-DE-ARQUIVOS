@@ -54,6 +54,7 @@ namespace Explorador
             // faixa de guias
             var top = new DockPanel { Background = Brushes.Transparent }; var cap = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Stretch }; DockPanel.SetDock(cap, Dock.Right);
             Button Cap(string geo, string tip, Action a) { var p = new System.Windows.Shapes.Path { Data = Geometry.Parse(geo), StrokeThickness = 1, SnapsToDevicePixels = true }; p.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new System.Windows.Data.Binding { Path = new PropertyPath(ForegroundProperty), RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Button), 1) }); var b = new Button { Style = (Style)Application.Current.Resources["Caption"], Content = p, ToolTip = tip }; b.Click += (s, e) => a(); WindowChrome.SetIsHitTestVisibleInChrome(b, true); System.Windows.Automation.AutomationProperties.SetName(b, tip); cap.Children.Add(b); return b; }
+            var gear = Ui.Button(Icons.Make("Settings", 16), "Configurações", OpenSettings, 40, 30); gear.VerticalAlignment = VerticalAlignment.Center; gear.Margin = new Thickness(0, 0, 6, 0); WindowChrome.SetIsHitTestVisibleInChrome(gear, true); cap.Children.Add(gear);
             Cap("M0,5 H10", "Minimizar", () => WindowState = WindowState.Minimized); bMax = Cap("M0.5,0.5 H9.5 V9.5 H0.5 Z", "Maximizar", ToggleMax); Cap("M0,0 L10,10 M10,0 L0,10", "Fechar", Close).Tag = "close"; top.Children.Add(cap);
             var tabArea = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) }; tabArea.Children.Add(tabStrip); var add = Ui.Button(Icons.Make("Plus", 15), "Adicionar nova guia (Ctrl+T)", () => _ = AddTab(Loc.Home), 32, 28); add.Margin = new Thickness(4, 4, 0, 0); WindowChrome.SetIsHitTestVisibleInChrome(add, true); tabArea.Children.Add(add); top.Children.Add(tabArea); top.SizeChanged += (s, e) => SizeTabs(); At(top, 0);
             // navegação e endereço
@@ -154,7 +155,7 @@ namespace Explorador
             var at = tab != null ? tabs.IndexOf(tab) + 1 : 0; if (activate) at = tabs.Count; tabs.Insert(at, t); tabStrip.Children.Insert(at, t.Head); t.Debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) }; t.Debounce.Tick += (s, e) => { if (v.Renaming) return; t.Debounce.Stop(); _ = Reload(t); };
             t.Title.Text = "Carregando..."; t.View.Loading = true; if (activate || tab == null) Activate(t); SizeTabs(); if (!await Navigate(loc, pidl, t) && t.Cur == null) await Navigate(Loc.Home, null, t);
         }
-        void SizeTabs() { var w = Math.Max(60, Math.Min(236, (ActualWidth - 230) / Math.Max(1, tabs.Count))); foreach (var t in tabs) t.Head.Width = w; }
+        void SizeTabs() { var w = Math.Max(60, Math.Min(236, (ActualWidth - 276) / Math.Max(1, tabs.Count))); foreach (var t in tabs) t.Head.Width = w; }
         void Activate(Tab t)
         {
             if (tab == t) return; if (tab != null) { tab.View.Visibility = Visibility.Collapsed; tab.Head.Background = Brushes.Transparent; }
