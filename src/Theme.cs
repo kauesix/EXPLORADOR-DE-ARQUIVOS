@@ -20,6 +20,12 @@ namespace Explorador
         public static int Build { get { try { return int.Parse((string)Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild", "0")); } catch { return 0; } } }
 
         static Brush B(string c) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)); b.Freeze(); return b; }
+        /// <summary>Contraste entre duas cores pela fórmula da WCAG (1 a 21).</summary>
+        static double Contrast(Color a, Color b)
+        {
+            double F(byte x) { var v = x / 255.0; return v <= .03928 ? v / 12.92 : Math.Pow((v + .055) / 1.055, 2.4); } double L(Color x) => .2126 * F(x.R) + .7152 * F(x.G) + .0722 * F(x.B);
+            double m = L(a), n = L(b); return (Math.Max(m, n) + .05) / (Math.Min(m, n) + .05);
+        }
         public static void Load()
         {
             using (var s = typeof(Theme).Assembly.GetManifestResourceStream("Styles.xaml")) Application.Current.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(s));
@@ -31,14 +37,17 @@ namespace Explorador
             var ac = Color.FromRgb(0, 0x67, 0xC0);
             if (Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "AccentColor", null) is int a) ac = Color.FromRgb((byte)a, (byte)(a >> 8), (byte)(a >> 16));
             Color Mix(Color x, Color y, double t) => Color.FromRgb((byte)(x.R + (y.R - x.R) * t), (byte)(x.G + (y.G - x.G) * t), (byte)(x.B + (y.B - x.B) * t));
-            var own = Look.Color("destaque"); if (own != null) ac = own.Value;
-            var lum = (ac.R * .299 + ac.G * .587 + ac.B * .114) / 255; if (Dark && (own == null || lum < .45)) ac = Mix(ac, Colors.White, 0.45); else if (!Dark && lum > .7) ac = Mix(ac, Colors.Black, 0.35);
-            var hex = string.Format("#{0:X2}{1:X2}{2:X2}", ac.R, ac.G, ac.B); var h = hex.Substring(1);
+            string Hex(Color x) => string.Format("#{0:X2}{1:X2}{2:X2}", x.R, x.G, x.B);
+            // cor escolhida pela pessoa: exata. Só a do Windows é ajustada ao tema, como o próprio Windows faz.
+            var own = Look.Color("destaque"); if (own != null) ac = own.Value; else if (Dark) ac = Mix(ac, Colors.White, 0.45); else if ((ac.R * .299 + ac.G * .587 + ac.B * .114) / 255 > .7) ac = Mix(ac, Colors.Black, 0.35);
             var r = Application.Current.Resources; void Set(string k, string l, string d) => r[k] = B(Dark ? d : l);
             var c = Force == null ? look.c : null; // cores próprias do tema escolhido
+            // linhas finas, ícones e seleção: mesma cor, afastada do fundo só o necessário para continuar visível
+            var under = (Color)ColorConverter.ConvertFromString(c?[3] ?? (Dark ? "#2C2C2C" : "#F9F9F9")); var line = ac; for (double t = .05; own != null && t < 1 && Contrast(line, under) < 3; t += .05) line = Mix(ac, Dark ? Colors.White : Colors.Black, t);
+            r["AccentLine"] = B(Hex(line)); var h = Hex(line).Substring(1);
             Set("Text", "#1A1A1A", "#FFFFFF"); Set("Text2", "#5F5F5F", "#C5C5C5"); Set("FieldLine", c?[5] ?? "#EDEDED", c?[5] ?? "#404040"); Set("Line", c?[5] ?? "#E5E5E5", c?[5] ?? "#3A3A3A"); Set("Field", c?[4] ?? "#FFFFFF", c?[4] ?? "#363636");
             Set("Bg", c?[2] ?? "#FFFFFF", c?[2] ?? "#191919"); Set("Menu", c?[3] ?? "#F9F9F9", c?[3] ?? "#2C2C2C"); Set("MenuLine", c?[5] ?? "#D6D6D6", c?[5] ?? "#454545"); Set("MenuHover", "#0E000000", "#12FFFFFF");
-            Set("Hover", "#12000000", "#14FFFFFF"); Set("Pressed", "#0B000000", "#0DFFFFFF"); Set("Scroll", "#8A8A8A", "#9A9A9A"); Set("NavSel", "#1C000000", "#1FFFFFFF"); Set("Warn", "#C42B1C", "#FF99A4"); r["OnAccent"] = B((ac.R * .299 + ac.G * .587 + ac.B * .114) / 255 > .55 ? "#000000" : "#FFFFFF");
+            Set("Hover", "#12000000", "#14FFFFFF"); Set("Pressed", "#0B000000", "#0DFFFFFF"); Set("Scroll", "#8A8A8A", "#9A9A9A"); Set("NavSel", "#1C000000", "#1FFFFFFF"); Set("Warn", "#C42B1C", "#FF99A4"); r["OnAccent"] = B(Contrast(ac, Colors.White) >= 3.5 ? "#FFFFFF" : "#000000");
             // superfícies que podem ficar translúcidas
             void Area(string k, string l, string d, string area) { var x = (Color)ColorConverter.ConvertFromString(Dark ? d : l); x.A = Look.Alpha(area); var br = new SolidColorBrush(x); br.Freeze(); r[k] = br; }
             Area("Strip", c?[0] ?? "#E8E8E8", c?[0] ?? "#1C1C1C", "barras"); Area("Bar", c?[1] ?? "#F7F7F7", c?[1] ?? "#2B2B2B", "barras"); Area("BgSide", c?[2] ?? "#FFFFFF", c?[2] ?? "#191919", "paineis"); Area("BgList", c?[2] ?? "#FFFFFF", c?[2] ?? "#191919", "lista");
@@ -46,7 +55,7 @@ namespace Explorador
             Radius = Look.Round ? 4 : 0; r["Rad"] = new CornerRadius(Radius); r["RadL"] = new CornerRadius(Look.Round ? 8 : 0);
             var fn = Look.Get("fonte"); Font = new FontFamily(fn == "" ? DefaultFont : fn + ", " + DefaultFont); r["Font"] = Font;
             Face = new Typeface(Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal); Bold = new Typeface(Font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
-            r["Accent"] = B(hex);
+            r["Accent"] = B(Hex(ac));
             Text = (Brush)r["Text"]; Text2 = (Brush)r["Text2"]; Bg = (Brush)r["Bg"]; Line = (Brush)r["Line"]; Accent = (Brush)r["Accent"];
             if (c == null && own == null) { Hover = B(Dark ? "#2D2D2D" : "#E5F3FF"); Selected = B(Dark ? "#4A4A4A" : "#CCE8FF"); SelHover = B(Dark ? "#555555" : "#BDE0FD"); }
             else { Hover = B("#1C" + h); Selected = B("#48" + h); SelHover = B("#5C" + h); }

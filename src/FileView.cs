@@ -305,8 +305,8 @@ namespace Explorador
         }
         void DrawCheck(DrawingContext dc, Point p, bool on)
         {
-            var r = new Rect(p.X, p.Y, 16, 16); dc.DrawRoundedRectangle(on ? Theme.Accent : Theme.Bg, new Pen(on ? Theme.Accent : Theme.Text2, 1), r, 3, 3);
-            if (on) Glyph(dc, "Check", new Rect(p.X + 2, p.Y + 2, 12, 12), Theme.Dark ? Brushes.Black : Brushes.White);
+            var r = new Rect(p.X, p.Y, 16, 16); dc.DrawRoundedRectangle(on ? Theme.Accent : Theme.Bg, new Pen(on ? (Brush)Application.Current.Resources["AccentLine"] : Theme.Text2, 1), r, 3, 3);
+            if (on) Glyph(dc, "Check", new Rect(p.X + 2, p.Y + 2, 12, 12), (Brush)Application.Current.Resources["OnAccent"]);
         }
 
         void DrawItem(DrawingContext dc, Group g, int i)

@@ -65,7 +65,7 @@ namespace Explorador
             var sx = Ui.Button(Icons.Make("Search", 15, "Text2"), "Pesquisar", () => { if (tab.Query != null || search.Text != "") ClearSearch(); else search.Focus(); }, 30, 28); Grid.SetColumn(sx, 1); sg.Children.Add(sx); searchBorder.Child = sg; DockPanel.SetDock(searchBorder, Dock.Right); bar.Children.Add(searchBorder); bar.Children.Add(addr); At(bb, 1);
             System.Windows.Automation.AutomationProperties.SetName(search, "Caixa de Pesquisa"); var st = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) }; st.Tick += (s, e) => { st.Stop(); StartSearch(); };
             search.TextChanged += (s, e) => { searchHint.Visibility = search.Text == "" ? Visibility.Visible : Visibility.Hidden; sx.Content = Icons.Make(search.Text == "" ? "Search" : "Close", 14, "Text2"); if (search.IsKeyboardFocused) { st.Stop(); st.Start(); } };
-            search.GotKeyboardFocus += (s, e) => searchBorder.Res(Border.BorderBrushProperty, "Accent"); search.LostKeyboardFocus += (s, e) => searchBorder.Res(Border.BorderBrushProperty, "FieldLine");
+            search.GotKeyboardFocus += (s, e) => searchBorder.Res(Border.BorderBrushProperty, "AccentLine"); search.LostKeyboardFocus += (s, e) => searchBorder.Res(Border.BorderBrushProperty, "FieldLine");
             search.KeyDown += (s, e) => { if (e.Key == Key.Enter) { st.Stop(); StartSearch(); e.Handled = true; } else if (e.Key == Key.Escape) { e.Handled = true; ClearSearch(); V.FocusList(); } else if (e.Key == Key.Down) { V.FocusList(); e.Handled = true; } };
             // barra de comandos
             var cmd = new DockPanel { Margin = new Thickness(8, 2, 8, 6) }; var cb = new Border { Child = cmd, BorderThickness = new Thickness(0, 0, 0, 1) }; cb.Res(Border.BackgroundProperty, "Bar").Res(Border.BorderBrushProperty, "Line");
@@ -91,7 +91,7 @@ namespace Explorador
         Button Cmd(string icon, string tip, Action a) { var b = Ui.Button(Icons.Make(icon, 18), tip, a, 38); cmdLeft.Children.Add(b); return b; }
         static Button Text(string icon, string text, bool drop, string tip, Action a)
         {
-            var p = new StackPanel { Orientation = Orientation.Horizontal }; p.Children.Add(Icons.Make(icon, 18, icon == "New" ? "Accent" : null)); var t = Ui.Label(text); t.Margin = new Thickness(7, 0, 0, 1); p.Children.Add(t); if (drop) { var c = Icons.Make("ChevD", 11, "Text2"); c.Margin = new Thickness(6, 1, 0, 0); p.Children.Add(c); }
+            var p = new StackPanel { Orientation = Orientation.Horizontal }; p.Children.Add(Icons.Make(icon, 18, icon == "New" ? "AccentLine" : null)); var t = Ui.Label(text); t.Margin = new Thickness(7, 0, 0, 1); p.Children.Add(t); if (drop) { var c = Icons.Make("ChevD", 11, "Text2"); c.Margin = new Thickness(6, 1, 0, 0); p.Children.Add(c); }
             return Ui.Button(p, tip, a);
         }
         static void SetText(Button b, string icon, string text) { var p = (StackPanel)b.Content; p.Children.RemoveAt(0); p.Children.Insert(0, Icons.Make(icon, 18)); ((TextBlock)p.Children[1]).Text = text; System.Windows.Automation.AutomationProperties.SetName(b, text); }
