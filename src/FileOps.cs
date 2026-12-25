@@ -267,14 +267,20 @@ namespace Explorador
         public static async Task<OpResult> Paste(IntPtr hwnd, string dest)
         {
             var move = false; List<string> paths = null; object native = null;
-            try
-            {
-                var d = Clipboard.GetDataObject(); if (d == null) return null;
-                if (d.GetData("Preferred DropEffect") is MemoryStream m && m.Length >= 4) move = (m.ReadByte() & 2) != 0;
-                if (d.GetDataPresent(DataFormats.FileDrop) && d.GetData(DataFormats.FileDrop) is string[] fs) paths = fs.ToList();
-                else if (Native.OleGetClipboard(out native) != 0) return null;
-            }
-            catch (COMException e) { Log.Write("colar", e); return null; }
+            for (int i = 0; ; i++)
+                try
+                {
+                    move = false; var d = Clipboard.GetDataObject(); if (d == null) return null;
+                    if (d.GetData("Preferred DropEffect") is MemoryStream m && m.Length >= 4) move = (m.ReadByte() & 2) != 0;
+                    if (d.GetDataPresent(DataFormats.FileDrop) && d.GetData(DataFormats.FileDrop) is string[] fs) paths = fs.ToList();
+                    else { var hr = Native.OleGetClipboard(out native); if (hr != 0) Marshal.ThrowExceptionForHR(hr); }
+                    break;
+                }
+                catch (COMException e)
+                {   // outro programa (histórico, o próprio Explorer) pode estar com a área aberta por um instante
+                    if (i < 12) { await Task.Delay(80); continue; }
+                    Log.Write("colar", e); Dialogs.Error("Não foi possível acessar a área de transferência. Outro programa pode estar usando-a."); return null;
+                }
             if (paths == null)
             {   // objeto do shell: copiado do objeto dentro da própria thread da interface, pois pertence a ela
                 return CopyObject(hwnd, native, dest);
