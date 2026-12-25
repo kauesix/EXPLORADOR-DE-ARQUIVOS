@@ -37,7 +37,7 @@ namespace Explorador
         public MainWindow(string at)
         {
             startAt = at; Title = "Explorador de Arquivos"; Width = Settings.W; Height = Settings.H; MinWidth = 420; MinHeight = 300; FontFamily = Theme.Font; FontSize = 12.5; UseLayoutRounding = true;
-            this.Res(ForegroundProperty, "Text").Res(BackgroundProperty, "Strip"); TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
+            this.Res(ForegroundProperty, "Text").Res(BackgroundProperty, "Bg"); TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
             using (var s = GetType().Assembly.GetManifestResourceStream("app.ico")) Icon = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 40, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0, 0, 0, 1), CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false });
             Build(); Loaded += OnLoaded; StateChanged += (s, e) => FixMax(); PreviewKeyDown += Keys_; PreviewMouseDown += (s, e) => { if (e.ChangedButton == MouseButton.XButton1) { e.Handled = true; GoBack(); } else if (e.ChangedButton == MouseButton.XButton2) { e.Handled = true; GoForward(); } };
@@ -52,7 +52,7 @@ namespace Explorador
             var root = new Grid(); foreach (var h in new[] { 40.0, 48, 46, -1, 0 }) root.RowDefinitions.Add(new RowDefinition { Height = h < 0 ? new GridLength(1, GridUnitType.Star) : h == 0 ? GridLength.Auto : new GridLength(h) }); frame.Child = root; Content = frame;
             void At(UIElement e, int r) { Grid.SetRow(e, r); root.Children.Add(e); }
             // faixa de guias
-            var top = new DockPanel { Background = Brushes.Transparent }; var cap = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Stretch }; DockPanel.SetDock(cap, Dock.Right);
+            var top = new DockPanel(); top.Res(Panel.BackgroundProperty, "Strip"); var cap = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Stretch }; DockPanel.SetDock(cap, Dock.Right);
             Button Cap(string geo, string tip, Action a) { var p = new System.Windows.Shapes.Path { Data = Geometry.Parse(geo), StrokeThickness = 1, SnapsToDevicePixels = true }; p.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new System.Windows.Data.Binding { Path = new PropertyPath(ForegroundProperty), RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Button), 1) }); var b = new Button { Style = (Style)Application.Current.Resources["Caption"], Content = p, ToolTip = tip }; b.Click += (s, e) => a(); WindowChrome.SetIsHitTestVisibleInChrome(b, true); System.Windows.Automation.AutomationProperties.SetName(b, tip); cap.Children.Add(b); return b; }
             var gear = Ui.Button(Icons.Make("Settings", 16), "Configurações", OpenSettings, 40, 30); gear.VerticalAlignment = VerticalAlignment.Center; gear.Margin = new Thickness(0, 0, 6, 0); WindowChrome.SetIsHitTestVisibleInChrome(gear, true); cap.Children.Add(gear);
             Cap("M0,5 H10", "Minimizar", () => WindowState = WindowState.Minimized); bMax = Cap("M0.5,0.5 H9.5 V9.5 H0.5 Z", "Maximizar", ToggleMax); Cap("M0,0 L10,10 M10,0 L0,10", "Fechar", Close).Tag = "close"; top.Children.Add(cap);
@@ -61,7 +61,7 @@ namespace Explorador
             var bar = new DockPanel { Margin = new Thickness(8, 7, 10, 7) }; var bb = new Border { Child = bar }; bb.Res(Border.BackgroundProperty, "Bar");
             var nb = new StackPanel { Orientation = Orientation.Horizontal }; bBack = Ui.Button(Icons.Make("Back", 17), "Voltar (Alt+Seta para a esquerda)", GoBack, 36); bFwd = Ui.Button(Icons.Make("Forward", 17), "Avançar (Alt+Seta para a direita)", GoForward, 36); bUp = Ui.Button(Icons.Make("Up", 17), "Um nível acima (Alt+Seta para cima)", GoUp, 36); bRef = Ui.Button(Icons.Make("Refresh", 17), "Atualizar (F5)", RefreshAll, 36);
             foreach (var b in new[] { bBack, bFwd, bUp, bRef }) nb.Children.Add(b); nb.Margin = new Thickness(0, 0, 8, 0); bar.Children.Add(nb); bBack.ContextMenuOpening += (s, e) => e.Handled = true; bBack.MouseRightButtonUp += (s, e) => HistoryMenu(bBack, tab.Back, GoBack); bFwd.MouseRightButtonUp += (s, e) => HistoryMenu(bFwd, tab.Fwd, GoForward);
-            searchBorder = new Border { Width = 240, Height = 34, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Margin = new Thickness(10, 0, 0, 0) }; searchBorder.Res(Border.BackgroundProperty, "Field").Res(Border.BorderBrushProperty, "FieldLine"); var sg = new Grid(); sg.ColumnDefinitions.Add(new ColumnDefinition()); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); searchHint.Margin = new Thickness(10, 0, 0, 1); searchHint.IsHitTestVisible = false; sg.Children.Add(searchHint); sg.Children.Add(search);
+            searchBorder = new Border { Width = 240, Height = 34, BorderThickness = new Thickness(1), Margin = new Thickness(10, 0, 0, 0) }; searchBorder.Res(Border.CornerRadiusProperty, "Rad").Res(Border.BackgroundProperty, "Field").Res(Border.BorderBrushProperty, "FieldLine"); var sg = new Grid(); sg.ColumnDefinitions.Add(new ColumnDefinition()); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); searchHint.Margin = new Thickness(10, 0, 0, 1); searchHint.IsHitTestVisible = false; sg.Children.Add(searchHint); sg.Children.Add(search);
             var sx = Ui.Button(Icons.Make("Search", 15, "Text2"), "Pesquisar", () => { if (tab.Query != null || search.Text != "") ClearSearch(); else search.Focus(); }, 30, 28); Grid.SetColumn(sx, 1); sg.Children.Add(sx); searchBorder.Child = sg; DockPanel.SetDock(searchBorder, Dock.Right); bar.Children.Add(searchBorder); bar.Children.Add(addr); At(bb, 1);
             System.Windows.Automation.AutomationProperties.SetName(search, "Caixa de Pesquisa"); var st = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) }; st.Tick += (s, e) => { st.Stop(); StartSearch(); };
             search.TextChanged += (s, e) => { searchHint.Visibility = search.Text == "" ? Visibility.Visible : Visibility.Hidden; sx.Content = Icons.Make(search.Text == "" ? "Search" : "Close", 14, "Text2"); if (search.IsKeyboardFocused) { st.Stop(); st.Start(); } };
@@ -76,17 +76,17 @@ namespace Explorador
             bExtra = Text("Zip", "", false, null, null); bExtra2 = Text("Restore", "", false, null, null); cmdLeft.Children.Add(bExtra); cmdLeft.Children.Add(bExtra2); Button more = null; more = Cmd("More", "Ver mais", () => MoreMenu().Below(more));
             cmd.Children.Add(cmdLeft); cmd.SizeChanged += (s, e) => { var w = e.NewSize.Width; foreach (var b in new[] { bSort, bView, bPane, bNew }) ((StackPanel)b.Content).Children[1].Visibility = w < 720 ? Visibility.Collapsed : Visibility.Visible; }; At(cb, 2);
             // corpo
-            body.ColumnDefinitions.Add(colNav = new ColumnDefinition()); body.ColumnDefinitions.Add(colNavS = new ColumnDefinition()); body.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 160 }); body.ColumnDefinitions.Add(colPaneS = new ColumnDefinition()); body.ColumnDefinitions.Add(colPane = new ColumnDefinition()); body.Res(Panel.BackgroundProperty, "Bg");
+            body.ColumnDefinitions.Add(colNav = new ColumnDefinition()); body.ColumnDefinitions.Add(colNavS = new ColumnDefinition()); body.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 160 }); body.ColumnDefinitions.Add(colPaneS = new ColumnDefinition()); body.ColumnDefinitions.Add(colPane = new ColumnDefinition()); viewHost.Res(Panel.BackgroundProperty, "BgList"); viewHost.Children.Add(wall); pane.Res(Border.BackgroundProperty, "BgSide");
             void C(UIElement e, int c) { Grid.SetColumn(e, c); body.Children.Add(e); }
             GridSplitter Sp() { var s = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, ResizeBehavior = GridResizeBehavior.PreviousAndNext, Focusable = false, Template = SplitterTemplate() }; return s; }
             C(nav, 0); C(Sp(), 1); C(viewHost, 2); C(Sp(), 3); C(pane, 4); At(body, 3); ApplyPanes();
             // barra de status
-            statusBar.Res(Panel.BackgroundProperty, "Bg"); var sl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 0, 0, 0) }; statusSel.Margin = new Thickness(18, 0, 0, 0); sl.Children.Add(status); sl.Children.Add(statusSel); statusBar.Children.Add(sl);
+            statusBar.Res(Panel.BackgroundProperty, "BgList"); var sl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 0, 0, 0) }; statusSel.Margin = new Thickness(18, 0, 0, 0); sl.Children.Add(status); sl.Children.Add(statusSel); statusBar.Children.Add(sl);
             var sr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 8, 0) }; bvDet = Ui.Button(Icons.Make("Table", 15), "Exibir detalhes (Ctrl+Shift+6)", () => V.SetMode(ViewMode.Details), 28, 24); bvIcon = Ui.Button(Icons.Make("IcL", 15), "Exibir ícones grandes (Ctrl+Shift+2)", () => V.SetMode(ViewMode.Large), 28, 24); sr.Children.Add(bvDet); sr.Children.Add(bvIcon); statusBar.Children.Add(sr); At(statusBar, 4); statusBar.Visibility = Settings.Status ? Visibility.Visible : Visibility.Collapsed;
             nav.Navigate += (i, l) => _ = Navigate(l, i?.Pidl); nav.NewTab += (i, l) => _ = AddTab(l, i?.Pidl, false); nav.Dropped += OnDrop_; nav.Menu += NavMenu;
             addr.Go += l => _ = Navigate(l); addr.NewTab += l => _ = AddTab(l, null, false); addr.Submit += AddressSubmit; addr.Dropped += OnDrop_; addr.Escaped += () => V.FocusList();
         }
-        static ControlTemplate SplitterTemplate() { var f = new FrameworkElementFactory(typeof(Border)); f.SetValue(Border.BackgroundProperty, Brushes.Transparent); var l = new FrameworkElementFactory(typeof(Border)); l.SetValue(WidthProperty, 1.0); l.SetResourceReference(Border.BackgroundProperty, "Line"); f.AppendChild(l); return new ControlTemplate(typeof(GridSplitter)) { VisualTree = f }; }
+        static ControlTemplate SplitterTemplate() { var f = new FrameworkElementFactory(typeof(Border)); f.SetResourceReference(Border.BackgroundProperty, "BgSide"); var l = new FrameworkElementFactory(typeof(Border)); l.SetValue(WidthProperty, 1.0); l.SetResourceReference(Border.BackgroundProperty, "Line"); f.AppendChild(l); return new ControlTemplate(typeof(GridSplitter)) { VisualTree = f }; }
         void SepV() { var b = new Border { Width = 1, Margin = new Thickness(6, 8, 6, 8) }; b.Res(Border.BackgroundProperty, "Line"); cmdLeft.Children.Add(b); }
         Button Cmd(string icon, string tip, Action a) { var b = Ui.Button(Icons.Make(icon, 18), tip, a, 38); cmdLeft.Children.Add(b); return b; }
         static Button Text(string icon, string text, bool drop, string tip, Action a)
@@ -107,7 +107,19 @@ namespace Explorador
             hwnd = new WindowInteropHelper(this).Handle; HwndSource.FromHwnd(hwnd).AddHook(WndProc); Native.AddClipboardFormatListener(hwnd); DarkFrame(); Theme.Changed += DarkFrame; FileOps.Changed += OpsChanged; FixMax();
             _ = nav.Reload(); var at = AddressBar.Expand(startAt); await AddTab(startAt.StartsWith("app:") ? startAt : File.Exists(at) && !Directory.Exists(at) ? Path.GetDirectoryName(at) : at);
         }
-        void DarkFrame() { var d = Theme.Dark ? 1 : 0; Native.DwmSetWindowAttribute(hwnd, 20, ref d, 4); var r = 2; Native.DwmSetWindowAttribute(hwnd, 33, ref r, 4); }
+        readonly Image wall = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false }; string wallPath;
+        /// <summary>Aplica o que não é só cor: moldura, efeito de transparência, imagem de fundo e fonte.</summary>
+        void DarkFrame()
+        {
+            var d = Theme.Dark ? 1 : 0; Native.DwmSetWindowAttribute(hwnd, 20, ref d, 4); var r = Look.Round ? 2 : 1; Native.DwmSetWindowAttribute(hwnd, 33, ref r, 4); FontFamily = Theme.Font;
+            viewHost.ClipToBounds = true; if (wallPath != Look.Get("imagem")) { wallPath = Look.Get("imagem"); wall.Source = Look.Image(); } wall.Opacity = Look.Int("imagem.op", 5, 100) / 100.0;
+            if (!Look.CanEffect) return; var on = Look.Effect; var k = !on ? 1 : Look.Get("efeito") == "acrilico" ? 3 : 2;
+            if (Native.DwmSetWindowAttribute(hwnd, 38, ref k, 4) != 0) on = false; // DWMWA_SYSTEMBACKDROP_TYPE
+            var style = (long)Native.GetWindowLongPtr(hwnd, -16); var want = on ? style & ~0x80000L : style | 0x80000L; // sem WS_SYSMENU o Windows não desenha os próprios botões por trás dos nossos
+            if (want != style) Native.SetWindowLongPtr(hwnd, -16, (IntPtr)want);
+            var g = on ? new Thickness(-1) : new Thickness(0, 0, 0, 1); var ch = WindowChrome.GetWindowChrome(this); if (ch.GlassFrameThickness != g) { ch = (WindowChrome)ch.Clone(); ch.GlassFrameThickness = g; WindowChrome.SetWindowChrome(this, ch); }
+            HwndSource.FromHwnd(hwnd).CompositionTarget.BackgroundColor = on ? Colors.Transparent : ((SolidColorBrush)Theme.Bg).Color; if (on) Background = Brushes.Transparent; else this.Res(BackgroundProperty, "Bg");
+        }
         void ToggleMax() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
         void FixMax()
         {   // maximizada, a janela passa da borda da tela pela espessura da moldura: compensa
@@ -159,7 +171,7 @@ namespace Explorador
         void Activate(Tab t)
         {
             if (tab == t) return; if (tab != null) { tab.View.Visibility = Visibility.Collapsed; tab.Head.Background = Brushes.Transparent; }
-            tab = t; t.View.Visibility = Visibility.Visible; t.Head.Res(Border.BackgroundProperty, "Bar"); if (t.Cur != null) ShowLocation(); t.View.FocusList();
+            tab = t; t.View.Visibility = Visibility.Visible; t.Head.Res(Border.BackgroundProperty, "TabOn"); if (t.Cur != null) ShowLocation(); t.View.FocusList();
         }
         static void Dispose(Tab t) { t.Gen++; t.Cancel?.Cancel(); t.Watcher?.Dispose(); t.Debounce.Stop(); t.View.Detach(); }
         void CloseTab(Tab t)

@@ -125,7 +125,7 @@ namespace Explorador
             var s = V.Selection; var one = s.Count == 1 && s[0].IsFolder && s[0].IsFs ? s[0] : null; return Ui.Menu(Ui.Item(UndoText, "Undo", () => Do("undo"), "Ctrl+Z", FileOps.UndoStack.Count > 0), Ui.Item("Refazer", "Redo", () => Do("redo"), "Ctrl+Y", FileOps.RedoStack.Count > 0), new Separator(), one != null ? Ui.Item("Fixar no Acesso rápido", "Pin", () => Pin(one, true)) : null, s.Count > 0 && s.All(i => i.IsFs && !i.IsDrive) ? Ui.Item("Compactar para arquivo ZIP", "Zip", () => Do("zip")) : null, Ui.Item("Copiar caminho", "CopyPath", () => Do("path"), "Ctrl+Shift+C"), new Separator(), Ui.Item("Selecionar tudo", "SelectAll", V.SelectAll, "Ctrl+A"), Ui.Item("Limpar seleção", "SelectNone", V.SelectNone), Ui.Item("Inverter seleção", "Invert", V.Invert), new Separator(), Ui.Item("Propriedades", "Props", () => Props(V.Selection), "Alt+Enter"), Ui.Item("Configurações", "Settings", OpenSettings));
         }
 
-        void OpenSettings() { if (Dialogs.Options()) Refresh_(); }
+        void OpenSettings() { if (SettingsDialog.Show()) Refresh_(); }
         void ShowMenu(bool native, bool keyboard)
         {
             if (native) { Native_(); return; } var s = V.Selection; var m = s.Count > 0 ? ItemMenu(s) : BackMenu(); if (keyboard) { m.PlacementTarget = V; m.Placement = System.Windows.Controls.Primitives.PlacementMode.RelativePoint; var p = V.MenuPoint(); m.HorizontalOffset = p.X; m.VerticalOffset = p.Y; } m.IsOpen = true;

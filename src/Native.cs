@@ -57,6 +57,8 @@ namespace Explorador
         [DllImport("gdi32")] public static extern int GetDIBits(IntPtr dc, IntPtr bmp, uint start, uint lines, byte[] bits, ref BITMAPINFOHEADER bi, uint usage);
         [DllImport("gdi32")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
         [DllImport("gdi32")] public static extern bool DeleteDC(IntPtr dc);
+        [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+        [DllImport("user32", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
         [DllImport("dwmapi")] public static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int cb);
         [DllImport("uxtheme", EntryPoint = "#135")] public static extern int SetPreferredAppMode(int mode);
         [DllImport("uxtheme", EntryPoint = "#136")] public static extern void FlushMenuThemes();

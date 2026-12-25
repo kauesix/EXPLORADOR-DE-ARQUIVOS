@@ -14,7 +14,7 @@ namespace Explorador
     /// <summary>Ícones e miniaturas do próprio Windows, carregados em segundo plano (último pedido primeiro).</summary>
     static class IconCache
     {
-        class Req { public string Key, Path; public byte[] Pidl; public int Px; public bool Thumb, Folder, Image; public string Ext; }
+        class Req { public string Key, Path; public byte[] Pidl; public int Px; public bool Thumb, Folder, Image; public Color? Tint; public string Ext; }
         static readonly Dictionary<string, ImageSource> cache = new Dictionary<string, ImageSource>();
         static readonly Queue<string> order = new Queue<string>();
         static long bytes;
@@ -34,10 +34,10 @@ namespace Explorador
         {
             Start(); px = Math.Max(16, Math.Min(256, px));
             var ext = it.Ext; string id;
-            thumb &= px >= 40 && (!it.IsFolder || it.IsFs) && !it.IsDrive;
+            var tint = Look.Color("pastas"); thumb &= px >= 40 && (!it.IsFolder || it.IsFs && tint == null) && !it.IsDrive;
             if (thumb) id = "T" + it.Path + "|" + it.Modified.Ticks;
             else if (it.IsDrive || it.Pidl != null && it.IsFolder) id = "P" + it.Path;
-            else if (it.IsFolder) id = (it.Attr & (FileAttributes.ReadOnly | FileAttributes.System)) != 0 ? "P" + it.Path : "<dir>";
+            else if (it.IsFolder) id = (it.Attr & (FileAttributes.ReadOnly | FileAttributes.System)) != 0 ? "P" + it.Path : "<dir>" + Look.Get("pastas");
             else id = Own.Contains(ext) && it.IsFs ? "P" + it.Path + it.Modified.Ticks : "E" + ext;
             var key = px + id;
             lock (cache)
@@ -45,13 +45,13 @@ namespace Explorador
                 if (cache.TryGetValue(key, out var img)) return img;
                 if (pending.Add(key))
                 {
-                    stack.AddFirst(new Req { Key = key, Path = it.Path, Pidl = it.Pidl, Px = px, Thumb = thumb, Folder = it.IsFolder, Ext = ext, Image = it.IsImage && it.IsFs });
+                    stack.AddFirst(new Req { Key = key, Path = it.Path, Pidl = it.Pidl, Px = px, Thumb = thumb, Tint = id.StartsWith("<dir>") ? tint : null, Folder = it.IsFolder, Ext = ext, Image = it.IsImage && it.IsFs });
                     // rolagem rápida: descarta pedidos antigos que já saíram da tela
                     while (stack.Count > 600) { pending.Remove(stack.Last.Value.Key); stack.RemoveLast(); }
                     Monitor.Pulse(cache);
                 }
                 // enquanto a miniatura não chega, mostra o ícone genérico se já existir
-                if (thumb && cache.TryGetValue(px + (it.IsFolder ? "<dir>" : "E" + ext), out img)) return img;
+                if (thumb && cache.TryGetValue(px + (it.IsFolder ? "<dir>" + Look.Get("pastas") : "E" + ext), out img)) return img;
             }
             return null;
         }
@@ -64,7 +64,7 @@ namespace Explorador
                 Req r;
                 lock (cache) { while (stack.Count == 0) Monitor.Wait(cache); r = stack.First.Value; stack.RemoveFirst(); }
                 ImageSource img = null;
-                try { img = Load(r); } catch (Exception e) { Log.Write("ícone " + r.Path, e); }
+                try { img = Load(r); if (r.Tint != null && img is BitmapSource bs) img = Colorize(bs, r.Tint.Value); } catch (Exception e) { Log.Write("ícone " + r.Path, e); }
                 lock (cache)
                 {
                     pending.Remove(r.Key); cache[r.Key] = img; order.Enqueue(r.Key); bytes += Cost(img);
@@ -111,6 +111,19 @@ namespace Explorador
             var h = Native.ImageList_GetIcon(il, fi.iIcon, 1); if (h == IntPtr.Zero) return null;
             try { var s = Imaging.CreateBitmapSourceFromHIcon(h, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); return s; }
             finally { Native.DestroyIcon(h); }
+        }
+
+        /// <summary>Troca a cor da pasta mantendo claros, sombras e transparência do ícone original.</summary>
+        static BitmapSource Colorize(BitmapSource src, Color c)
+        {
+            var f = new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0); int w = f.PixelWidth, h = f.PixelHeight; var p = new byte[w * h * 4]; f.CopyPixels(p, w * 4, 0); double max = 1;
+            for (int i = 0; i < p.Length; i += 4) if (p[i + 3] > 128) max = Math.Max(max, p[i + 2] * .4 + p[i + 1] * .5 + p[i] * .1);
+            for (int i = 0; i < p.Length; i += 4)
+            {
+                var l = (p[i + 2] * .4 + p[i + 1] * .5 + p[i] * .1) / max; byte M(byte x) => (byte)Math.Min(255, l < .8 ? x * l / .8 : x + (255 - x) * (l - .8) / .2 * .45);
+                p[i] = M(c.B); p[i + 1] = M(c.G); p[i + 2] = M(c.R);
+            }
+            var o = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, p, w * 4); o.Freeze(); return o;
         }
 
         static BitmapSource FromHBitmap(IntPtr hb)

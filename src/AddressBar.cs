@@ -19,7 +19,7 @@ namespace Explorador
 
         public AddressBar()
         {
-            Height = 34; CornerRadius = new CornerRadius(4); BorderThickness = new Thickness(1); this.Res(BackgroundProperty, "Field").Res(BorderBrushProperty, "FieldLine"); ClipToBounds = true;
+            Height = 34; this.Res(CornerRadiusProperty, "Rad"); BorderThickness = new Thickness(1); this.Res(BackgroundProperty, "Field").Res(BorderBrushProperty, "FieldLine"); ClipToBounds = true;
             var g = new Grid { Background = Brushes.Transparent }; g.Children.Add(crumbs); g.Children.Add(box); Child = g; Cursor = Cursors.Arrow;
             MouseLeftButtonDown += (s, e) => { if (box.Visibility != Visibility.Visible) { e.Handled = true; Edit(); } }; SizeChanged += (s, e) => { if (e.WidthChanged) Show(loc); };
             list = new ListBox { MaxHeight = 320, BorderThickness = new Thickness(0), FontSize = 12.5 }; list.Res(Control.BackgroundProperty, "Menu").Res(Control.ForegroundProperty, "Text");

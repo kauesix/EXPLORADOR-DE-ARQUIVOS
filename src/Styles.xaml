@@ -7,7 +7,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="ToolTipService.InitialShowDelay" Value="500"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
-      <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+      <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Rad}" Padding="{TemplateBinding Padding}">
         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/></Border>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
@@ -29,13 +29,13 @@
   </Style>
   <Style x:Key="AccentBtn" TargetType="Button" BasedOn="{StaticResource Flat}">
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-      <Border x:Name="b" Background="{DynamicResource Accent}" CornerRadius="4" Padding="16,6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      <Border x:Name="b" Background="{DynamicResource Accent}" CornerRadius="{DynamicResource Rad}" Padding="16,6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.9"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
   </Style>
   <Style x:Key="Bordered" TargetType="Button" BasedOn="{StaticResource Flat}">
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-      <Border x:Name="b" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" Padding="16,6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      <Border x:Name="b" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource Rad}" Padding="16,6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
 
@@ -71,13 +71,13 @@
   </Style>
 
   <Style TargetType="ToolTip"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
-    <Border Background="{DynamicResource Menu}" BorderBrush="{DynamicResource MenuLine}" BorderThickness="1" CornerRadius="4" Padding="9,5,9,6"><ContentPresenter TextElement.FontSize="12"/></Border></ControlTemplate></Setter.Value></Setter></Style>
+    <Border Background="{DynamicResource Menu}" BorderBrush="{DynamicResource MenuLine}" BorderThickness="1" CornerRadius="{DynamicResource Rad}" Padding="9,5,9,6"><ContentPresenter TextElement.FontSize="12"/></Border></ControlTemplate></Setter.Value></Setter></Style>
 
   <Style TargetType="ContextMenu">
     <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="HasDropShadow" Value="False"/>
-    <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, Open Sans"/>
+    <Setter Property="FontFamily" Value="{DynamicResource Font}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
-      <Border Margin="8" Background="{DynamicResource Menu}" BorderBrush="{DynamicResource MenuLine}" BorderThickness="1" CornerRadius="8" Padding="3">
+      <Border Margin="8" Background="{DynamicResource Menu}" BorderBrush="{DynamicResource MenuLine}" BorderThickness="1" CornerRadius="{DynamicResource RadL}" Padding="3">
         <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Opacity="0.28"/></Border.Effect>
         <ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="False"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer></Border></ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -85,7 +85,7 @@
   <Style TargetType="MenuItem">
     <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
-      <Border x:Name="b" CornerRadius="4" Background="Transparent" MinHeight="30" MinWidth="220">
+      <Border x:Name="b" CornerRadius="{DynamicResource Rad}" Background="Transparent" MinHeight="30" MinWidth="220">
         <Grid Margin="8,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
           <Ellipse x:Name="dot" Width="5" Height="5" Fill="{DynamicResource Text}" Visibility="Collapsed" Margin="1,0,7,0"/>
           <ContentPresenter Grid.Column="1" ContentSource="Icon" HorizontalAlignment="Left" VerticalAlignment="Center"/>
@@ -93,7 +93,7 @@
           <TextBlock Grid.Column="3" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource Text2}" FontSize="12" VerticalAlignment="Center"/>
           <Path x:Name="ar" Grid.Column="4" Data="M0,0 L4,4 L0,8" Stroke="{DynamicResource Text2}" StrokeThickness="1.1" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
           <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right" HorizontalOffset="-2" VerticalOffset="-12" AllowsTransparency="True" Focusable="False">
-            <Border Margin="8" Background="{DynamicResource Menu}" BorderBrush="{DynamicResource MenuLine}" BorderThickness="1" CornerRadius="8" Padding="3">
+            <Border Margin="8" Background="{DynamicResource Menu}" BorderBrush="{DynamicResource MenuLine}" BorderThickness="1" CornerRadius="{DynamicResource RadL}" Padding="3">
               <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Opacity="0.28"/></Border.Effect>
               <ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="False"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer></Border></Popup>
         </Grid></Border>
@@ -106,5 +106,17 @@
   </Style>
   <Style x:Key="IconRow" TargetType="MenuItem"><Setter Property="Focusable" Value="False"/><Setter Property="StaysOpenOnClick" Value="True"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem"><ContentPresenter ContentSource="Header" Margin="2,2"/></ControlTemplate></Setter.Value></Setter></Style>
 
-  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Style>
+  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><DockPanel Background="Transparent" MinHeight="26">
+      <Border x:Name="t" DockPanel.Dock="Right" Width="38" Height="20" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Text2}" Background="Transparent" VerticalAlignment="Center"><Ellipse x:Name="d" Width="12" Height="12" Margin="3,0" HorizontalAlignment="Left" Fill="{DynamicResource Text2}"/></Border>
+      <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0"/></DockPanel>
+      <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="t" Property="Background" Value="{DynamicResource Accent}"/><Setter TargetName="t" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="d" Property="Fill" Value="{DynamicResource OnAccent}"/><Setter TargetName="d" Property="HorizontalAlignment" Value="Right"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+  <Style TargetType="Slider"><Setter Property="Height" Value="24"/><Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{DynamicResource Line}" Margin="2,0"/>
+      <Track x:Name="PART_Track">
+        <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{DynamicResource Accent}" Margin="2,0,-6,0"/></Grid></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+        <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource Page}"/></Track.IncreaseRepeatButton>
+        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Width="20" Height="20"><Ellipse Fill="{DynamicResource Field}" Stroke="{DynamicResource Line}"/><Ellipse Width="10" Height="10" Fill="{DynamicResource Accent}"/></Grid></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      </Track></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 </ResourceDictionary>

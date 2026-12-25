@@ -28,7 +28,7 @@ namespace Explorador
         }
         public static void LoadTheme()
         {
-            var t = Settings.Get("tema"); Theme.Force = t == "claro" ? false : t == "escuro" ? true : (bool?)null; Theme.Apply();
+            Theme.Force = null; Theme.Apply();
             if (Theme.Build >= 18362) try { Native.SetPreferredAppMode(Theme.Dark ? 2 : 3); Native.FlushMenuThemes(); } catch (EntryPointNotFoundException) { }
         }
     }

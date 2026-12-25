@@ -37,6 +37,7 @@ namespace Explorador
 
         readonly Surface surf; readonly ScrollBar vbar, hbar; readonly TextBox edit; readonly Canvas overlay;
         double offX, offY, targetY, extentW, extentH; bool animating;
+        static double K => Look.Scale;
         double Dpi => VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
         public event Action SelectionChanged, ViewChanged, Interacted;
@@ -61,7 +62,7 @@ namespace Explorador
 
         public FileView()
         {
-            this.Res(BackgroundProperty, "Bg"); ClipToBounds = true;
+            Background = null; ClipToBounds = true;
             surf = new Surface { V = this, Focusable = true, FocusVisualStyle = null, AllowDrop = true, SnapsToDevicePixels = true };
             TextOptions.SetTextFormattingMode(surf, TextFormattingMode.Display);
             vbar = new ScrollBar { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Right, Cursor = Cursors.Arrow };
@@ -80,10 +81,10 @@ namespace Explorador
             surf.DragOver += DragOver_; surf.DragLeave += (s, e) => { dropOn = -1; Repaint(); }; surf.Drop += Drop_;
             edit.KeyDown += EditKey; edit.LostKeyboardFocus += (s, e) => EndRename(true);
             edit.TextChanged += (s, e) => SizeEditor();
-            IconCache.Loaded += Repaint; Theme.Changed += Repaint;
+            IconCache.Loaded += Repaint; Theme.Changed += Relayout;
             Columns = DefaultColumns("");
         }
-        public void Detach() { IconCache.Loaded -= Repaint; Theme.Changed -= Repaint; CompositionTarget.Rendering -= Animate; }
+        public void Detach() { IconCache.Loaded -= Repaint; Theme.Changed -= Relayout; CompositionTarget.Rendering -= Animate; }
         public void Repaint() => surf.InvalidateVisual();
         public void FocusList() => surf.Focus();
         public bool ListFocused => surf.IsKeyboardFocused;
@@ -192,13 +193,13 @@ namespace Explorador
                 g.Y = y; var head = g.Title != null ? GroupH : 0;
                 switch (g.Mode)
                 {
-                    case ViewMode.Details: g.CellH = Settings.Compact ? 24 : 32; g.CellW = HomeView ? w - 2 * Pad : ColsW; if (!HomeView) extentW = ColsW + 2 * Pad; break;
-                    case ViewMode.Content: g.CellH = 60; g.CellW = w - 2 * Pad; break;
-                    case ViewMode.List: case ViewMode.Small: g.CellH = Settings.Compact ? 24 : 30; g.CellW = NameW(g); break;
-                    case ViewMode.Tiles: g.CellH = HomeView ? 76 : 70; g.CellW = 262; break;
-                    case ViewMode.Medium: g.CellW = 112; g.CellH = 104; break;
-                    case ViewMode.Large: g.CellW = 124; g.CellH = 152; break;
-                    default: g.CellW = 276; g.CellH = 312; break;
+                    case ViewMode.Details: g.CellH = Math.Round((Settings.Compact ? 24 : 32) * Math.Max(1, K)); g.CellW = HomeView ? w - 2 * Pad : ColsW; if (!HomeView) extentW = ColsW + 2 * Pad; break;
+                    case ViewMode.Content: g.CellH = Math.Round(60 * Math.Max(1, K)); g.CellW = w - 2 * Pad; break;
+                    case ViewMode.List: case ViewMode.Small: g.CellH = Math.Round((Settings.Compact ? 24 : 30) * Math.Max(1, K)); g.CellW = NameW(g); break;
+                    case ViewMode.Tiles: g.CellH = Math.Round((HomeView ? 76 : 70) * Math.Max(1, K)); g.CellW = Math.Round(262 * Math.Max(1, K)); break;
+                    case ViewMode.Medium: g.CellW = 112; g.CellH = 70 + 34 * Math.Max(1, K); break;
+                    case ViewMode.Large: g.CellW = 124; g.CellH = 118 + 34 * Math.Max(1, K); break;
+                    default: g.CellW = 276; g.CellH = 278 + 34 * Math.Max(1, K); break;
                 }
                 g.Cols = g.Mode == ViewMode.Details || g.Mode == ViewMode.Content ? 1 : Math.Max(1, (int)((w - 2 * Pad) / g.CellW));
                 if (g.Mode == ViewMode.List)
@@ -257,7 +258,7 @@ namespace Explorador
         // ================= desenho =================
         FormattedText Txt(string s, double size, Brush b, double maxW = 0, int lines = 1, bool bold = false, TextAlignment al = TextAlignment.Left)
         {
-            var t = new FormattedText(s ?? "", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, bold ? Theme.Bold : Theme.Face, size, b, null, TextFormattingMode.Display, Dpi) { Trimming = TextTrimming.CharacterEllipsis, MaxLineCount = lines, TextAlignment = al };
+            var t = new FormattedText(s ?? "", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, bold ? Theme.Bold : Theme.Face, size * K, b, null, TextFormattingMode.Display, Dpi) { Trimming = TextTrimming.CharacterEllipsis, MaxLineCount = lines, TextAlignment = al };
             if (maxW > 0) t.MaxTextWidth = maxW; return t;
         }
         static void Glyph(DrawingContext dc, string n, Rect r, Brush b) { dc.PushTransform(new MatrixTransform(r.Width / 20, 0, 0, r.Height / 20, r.X, r.Y)); dc.DrawGeometry(b, null, Icons.Geo(n)); dc.Pop(); }
@@ -265,7 +266,7 @@ namespace Explorador
         void Draw(DrawingContext dc)
         {
             double W = surf.ActualWidth, H = surf.ActualHeight; if (W <= 0 || H <= 0) return;
-            dc.DrawRectangle(Theme.Bg, null, new Rect(0, 0, W, H));
+            // o fundo (cor, transparência ou imagem) é da janela
             if (Items.Count == 0) { var t = Txt(Loading ? "Trabalhando nisso..." : Empty, 12.5, Theme.Text2, W - 20, 3, false, TextAlignment.Center); dc.DrawText(t, new Point(10, Top + 24)); }
             dc.PushClip(new RectangleGeometry(new Rect(0, Top, W, Math.Max(0, H - Top))));
             foreach (var g in groups)
@@ -290,11 +291,11 @@ namespace Explorador
 
         void DrawHeader(DrawingContext dc, double W)
         {
-            dc.DrawRectangle(Theme.Bg, null, new Rect(0, 0, W, HeadH)); double x = Pad - offX;
+            double x = Pad - offX;
             for (int i = 0; i < Columns.Count; i++)
             {
                 var c = Columns[i]; var r = new Rect(x, 0, c.Width, HeadH - 1);
-                if (hoverHeader == i) dc.DrawRoundedRectangle(Theme.Hover, null, new Rect(r.X, 3, r.Width - 1, HeadH - 6), 4, 4);
+                if (hoverHeader == i) dc.DrawRoundedRectangle(Theme.Hover, null, new Rect(r.X, 3, r.Width - 1, HeadH - 6), Theme.Radius, Theme.Radius);
                 var lead = i == 0 ? (Settings.Checks ? 32 : 10) : 8;
                 if (c.Width > 24) { var t = Txt(c.Title, 12, Theme.Text2, Math.Max(10, c.Width - lead - 8), 1, false, c.Right ? TextAlignment.Right : TextAlignment.Left); dc.DrawText(t, new Point(x + lead, (HeadH - t.Height) / 2)); }
                 if (SortKey == c.Key) Glyph(dc, SortDesc ? "ChevD" : "ChevU", new Rect(x + c.Width / 2 - 5, -1, 10, 10), Theme.Text2);
@@ -312,8 +313,8 @@ namespace Explorador
         {
             var it = Items[i]; var cell = RectOf(g, i); var r = Body(g, cell); var m = g.Mode; if (r.Bottom < Top || r.Top > surf.ActualHeight) return;
             var bg = i == dropOn ? Theme.Selected : it.Selected ? (hover == i ? Theme.SelHover : Theme.Selected) : hover == i ? Theme.Hover : null;
-            if (bg != null) dc.DrawRoundedRectangle(bg, null, r, 4, 4);
-            if (showFocus && i == Focus1 && surf.IsKeyboardFocused) { var f = r; f.Inflate(-.5, -.5); dc.DrawRoundedRectangle(null, new Pen(Theme.Text2, 1), f, 4, 4); }
+            if (bg != null) dc.DrawRoundedRectangle(bg, null, r, Theme.Radius, Theme.Radius);
+            if (showFocus && i == Focus1 && surf.IsKeyboardFocused) { var f = r; f.Inflate(-.5, -.5); dc.DrawRoundedRectangle(null, new Pen(Theme.Text2, 1), f, Theme.Radius, Theme.Radius); }
             var dim = it.Hidden || FileOps.CutPaths.Count > 0 && FileOps.CutPaths.Contains(it.Path); int s = IconSize(m);
             var editing = Renaming && editItem == it;
             if (m == ViewMode.Details || m == ViewMode.Small || m == ViewMode.List)
@@ -338,9 +339,9 @@ namespace Explorador
                 if (m == ViewMode.Content)
                 {
                     if (!editing) { var a = Txt(it.Name, 12.5, Theme.Text, Math.Max(20, w * .5)); dc.DrawText(a, new Point(x, r.Y + 11)); }
-                    dc.DrawText(Txt("Tipo: " + it.Type, 12, Theme.Text2, Math.Max(20, w * .5)), new Point(x, r.Y + 31));
+                    dc.DrawText(Txt("Tipo: " + it.Type, 12, Theme.Text2, Math.Max(20, w * .5)), new Point(x, r.Y + 11 + 20 * K));
                     dc.DrawText(Txt("Data de modificação: " + Shell.FmtDate(it.Modified), 12, Theme.Text2, Math.Max(20, w * .45)), new Point(x + w * .55, r.Y + 11));
-                    if (it.Size >= 0) dc.DrawText(Txt("Tamanho: " + Shell.FmtSize(it.Size), 12, Theme.Text2, Math.Max(20, w * .45)), new Point(x + w * .55, r.Y + 31));
+                    if (it.Size >= 0) dc.DrawText(Txt("Tamanho: " + Shell.FmtSize(it.Size), 12, Theme.Text2, Math.Max(20, w * .45)), new Point(x + w * .55, r.Y + 11 + 20 * K));
                     dc.DrawRectangle(Theme.Line, null, new Rect(r.X, cell.Bottom - 1, r.Width, 1));
                 }
                 else if (it.IsDrive)
@@ -348,15 +349,15 @@ namespace Explorador
                     if (!editing) dc.DrawText(Txt(it.Name, 12, Theme.Text, w), new Point(x, r.Y + 8));
                     if (it.Total > 0)
                     {
-                        var used = 1 - it.Free / (double)it.Total; var bar = new Rect(x, r.Y + 27, w - 4, 12); dc.DrawRoundedRectangle(Theme.BarBg, null, bar, 2, 2);
+                        var used = 1 - it.Free / (double)it.Total; var bar = new Rect(x, r.Y + 10 + 17 * K, w - 4, 12); dc.DrawRoundedRectangle(Theme.BarBg, null, bar, 2, 2);
                         dc.DrawRoundedRectangle(it.Free < it.Total * .1 ? (Brush)Application.Current.Resources["Warn"] : Theme.Accent, null, new Rect(bar.X, bar.Y, Math.Max(2, bar.Width * used), bar.Height), 2, 2);
-                        dc.DrawText(Txt(Shell.FmtSize(it.Free) + " livre(s) de " + Shell.FmtSize(it.Total), 12, Theme.Text2, w), new Point(x, r.Y + 43));
+                        dc.DrawText(Txt(Shell.FmtSize(it.Free) + " livre(s) de " + Shell.FmtSize(it.Total), 12, Theme.Text2, w), new Point(x, r.Y + 26 + 17 * K));
                     }
                 }
                 else
                 {
-                    var l3 = HomeView ? ParentName(it) : it.Size >= 0 ? Shell.FmtSize(it.Size) : null; var l2 = HomeView ? null : it.Type; var h = 17 * (1 + (l2 != null ? 1 : 0) + (l3 != null ? 1 : 0)); var y = r.Y + (r.Height - h) / 2;
-                    if (!editing) dc.DrawText(Txt(it.Name, 12, Theme.Text, w), new Point(x, y)); y += 17; if (l2 != null) { dc.DrawText(Txt(l2, 12, Theme.Text2, w), new Point(x, y)); y += 17; } if (l3 != null) dc.DrawText(Txt(l3, 12, Theme.Text2, w), new Point(x, y));
+                    var l3 = HomeView ? ParentName(it) : it.Size >= 0 ? Shell.FmtSize(it.Size) : null; var l2 = HomeView ? null : it.Type; var lh = 17 * K; var h = lh * (1 + (l2 != null ? 1 : 0) + (l3 != null ? 1 : 0)); var y = r.Y + (r.Height - h) / 2;
+                    if (!editing) dc.DrawText(Txt(it.Name, 12, Theme.Text, w), new Point(x, y)); y += lh; if (l2 != null) { dc.DrawText(Txt(l2, 12, Theme.Text2, w), new Point(x, y)); y += lh; } if (l3 != null) dc.DrawText(Txt(l3, 12, Theme.Text2, w), new Point(x, y));
                 }
             }
             else
@@ -608,6 +609,7 @@ namespace Explorador
         }
         public void BeginRename()
         {
+            edit.FontFamily = Theme.Font; edit.FontSize = 12 * K;
             var i = Focus1 >= 0 && Focus1 < Items.Count && Items[Focus1].Selected ? Focus1 : Items.FindIndex(x => x.Selected); if (i < 0 || !Items[i].IsFs || HomeView) return;
             Focus1 = i; EnsureVisible(i); editItem = Items[i]; var g = GroupAt(i); var r = NameRect(i); var wrap = g.Mode <= ViewMode.Medium;
             edit.TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap; edit.TextAlignment = wrap ? TextAlignment.Center : TextAlignment.Left;

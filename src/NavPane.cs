@@ -19,10 +19,11 @@ namespace Explorador
 
         public NavPane()
         {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto; HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled; Content = root; Focusable = false; this.Res(BackgroundProperty, "Bg");
-            IconCache.Loaded += RefreshIcons; System.Windows.Automation.AutomationProperties.SetName(this, "Painel de Navegação");
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto; HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled; Content = root; Focusable = false; this.Res(BackgroundProperty, "BgSide");
+            IconCache.Loaded += RefreshIcons; Theme.Changed += AllIcons; System.Windows.Automation.AutomationProperties.SetName(this, "Painel de Navegação");
         }
-        public void Detach() => IconCache.Loaded -= RefreshIcons;
+        public void Detach() { IconCache.Loaded -= RefreshIcons; Theme.Changed -= AllIcons; }
+        void AllIcons() { foreach (var n in all) { SetIcon(n); Paint(n, false); } }
 
         public async Task Reload()
         {
@@ -49,7 +50,8 @@ namespace Explorador
             n.Img = new Image { Width = 16, Height = 16 }; ic.Children.Add(Icons.Make(n.Icon ?? (n.It != null && n.It.IsDrive ? "Drive" : "Folder"), 16)); ic.Children.Add(n.Img); Grid.SetColumn(ic, 1); g.Children.Add(ic);
             var t = Ui.Label(n.Title, 12.5); Grid.SetColumn(t, 2); g.Children.Add(t);
             if (n.Pinned) { var p = Icons.Make("Pin", 12, "Text2"); Grid.SetColumn(p, 3); g.Children.Add(p); }
-            n.Row = new Border { Height = Settings.Compact ? 26 : 32, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Child = g, AllowDrop = true };
+            n.Row = new Border { Height = Settings.Compact ? 26 : 32, Background = Brushes.Transparent, Child = g, AllowDrop = true };
+            n.Row.Res(Border.CornerRadiusProperty, "Rad");
             n.Row.MouseEnter += (s, e) => Paint(n, true); n.Row.MouseLeave += (s, e) => Paint(n, false);
             n.Row.MouseLeftButtonDown += async (s, e) => { e.Handled = true; if (e.ClickCount == 2 && n.CanExpand) { if (n.Expanded) Collapse(n); else await Expand(n, null); return; } Navigate?.Invoke(n.It, n.Loc); };
             n.Row.MouseDown += (s, e) => { if (e.ChangedButton == MouseButton.Middle) { e.Handled = true; NewTab?.Invoke(n.It, n.Loc); } };

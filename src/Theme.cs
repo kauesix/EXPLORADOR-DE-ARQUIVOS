@@ -12,10 +12,10 @@ namespace Explorador
 {
     static class Theme
     {
-        public static bool Dark; public static bool? Force;
+        public static bool Dark; public static bool? Force; public static double Radius = 4;
         public static Brush Text, Text2, Bg, Hover, Selected, SelHover, Line, Accent, Marquee, MarqueeLine, BarBg, Link;
-        public static readonly FontFamily Font = new FontFamily("Segoe UI Variable Text, Segoe UI, Open Sans");
-        public static readonly Typeface Face = new Typeface(Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), Bold = new Typeface(Font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        const string DefaultFont = "Segoe UI Variable Text, Segoe UI, Open Sans";
+        public static FontFamily Font = new FontFamily(DefaultFont); public static Typeface Face, Bold;
         public static event Action Changed;
         public static int Build { get { try { return int.Parse((string)Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuild", "0")); } catch { return 0; } } }
 
@@ -27,21 +27,30 @@ namespace Explorador
         }
         public static void Apply()
         {
-            Dark = Force ?? (Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is int v && v == 0);
+            var look = Look.Current; Dark = Force ?? look.dark ?? (Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is int v && v == 0);
             var ac = Color.FromRgb(0, 0x67, 0xC0);
             if (Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "AccentColor", null) is int a) ac = Color.FromRgb((byte)a, (byte)(a >> 8), (byte)(a >> 16));
             Color Mix(Color x, Color y, double t) => Color.FromRgb((byte)(x.R + (y.R - x.R) * t), (byte)(x.G + (y.G - x.G) * t), (byte)(x.B + (y.B - x.B) * t));
-            if (Dark) ac = Mix(ac, Colors.White, 0.45);
+            var own = Look.Color("destaque"); if (own != null) ac = own.Value;
+            var lum = (ac.R * .299 + ac.G * .587 + ac.B * .114) / 255; if (Dark && (own == null || lum < .45)) ac = Mix(ac, Colors.White, 0.45); else if (!Dark && lum > .7) ac = Mix(ac, Colors.Black, 0.35);
             var hex = string.Format("#{0:X2}{1:X2}{2:X2}", ac.R, ac.G, ac.B); var h = hex.Substring(1);
             var r = Application.Current.Resources; void Set(string k, string l, string d) => r[k] = B(Dark ? d : l);
-            Set("Text", "#1A1A1A", "#FFFFFF"); Set("Text2", "#5F5F5F", "#C5C5C5"); Set("Strip", "#E8E8E8", "#1C1C1C"); Set("Bar", "#F7F7F7", "#2B2B2B");
-            Set("Bg", "#FFFFFF", "#191919"); Set("Field", "#FFFFFF", "#363636"); Set("Line", "#E5E5E5", "#3A3A3A"); Set("FieldLine", "#EDEDED", "#404040");
-            Set("Hover", "#12000000", "#14FFFFFF"); Set("Pressed", "#0B000000", "#0DFFFFFF"); Set("Menu", "#F9F9F9", "#2C2C2C"); Set("MenuLine", "#D6D6D6", "#454545"); Set("MenuHover", "#0E000000", "#12FFFFFF");
-            Set("Scroll", "#8A8A8A", "#9A9A9A"); Set("OnAccent", "#FFFFFF", "#000000"); Set("NavSel", "#E3E3E3", "#383838"); Set("Warn", "#C42B1C", "#FF99A4");
+            var c = Force == null ? look.c : null; // cores próprias do tema escolhido
+            Set("Text", "#1A1A1A", "#FFFFFF"); Set("Text2", "#5F5F5F", "#C5C5C5"); Set("FieldLine", c?[5] ?? "#EDEDED", c?[5] ?? "#404040"); Set("Line", c?[5] ?? "#E5E5E5", c?[5] ?? "#3A3A3A"); Set("Field", c?[4] ?? "#FFFFFF", c?[4] ?? "#363636");
+            Set("Bg", c?[2] ?? "#FFFFFF", c?[2] ?? "#191919"); Set("Menu", c?[3] ?? "#F9F9F9", c?[3] ?? "#2C2C2C"); Set("MenuLine", c?[5] ?? "#D6D6D6", c?[5] ?? "#454545"); Set("MenuHover", "#0E000000", "#12FFFFFF");
+            Set("Hover", "#12000000", "#14FFFFFF"); Set("Pressed", "#0B000000", "#0DFFFFFF"); Set("Scroll", "#8A8A8A", "#9A9A9A"); Set("NavSel", "#1C000000", "#1FFFFFFF"); Set("Warn", "#C42B1C", "#FF99A4"); r["OnAccent"] = B((ac.R * .299 + ac.G * .587 + ac.B * .114) / 255 > .55 ? "#000000" : "#FFFFFF");
+            // superfícies que podem ficar translúcidas
+            void Area(string k, string l, string d, string area) { var x = (Color)ColorConverter.ConvertFromString(Dark ? d : l); x.A = Look.Alpha(area); var br = new SolidColorBrush(x); br.Freeze(); r[k] = br; }
+            Area("Strip", c?[0] ?? "#E8E8E8", c?[0] ?? "#1C1C1C", "barras"); Area("Bar", c?[1] ?? "#F7F7F7", c?[1] ?? "#2B2B2B", "barras"); Area("BgSide", c?[2] ?? "#FFFFFF", c?[2] ?? "#191919", "paineis"); Area("BgList", c?[2] ?? "#FFFFFF", c?[2] ?? "#191919", "lista");
+            r["TabOn"] = Look.Effect && Look.Alpha("barras") < 200 ? B(Dark ? "#30FFFFFF" : "#B0FFFFFF") : r["Bar"]; // guia ativa continua visível com as barras translúcidas
+            Radius = Look.Round ? 4 : 0; r["Rad"] = new CornerRadius(Radius); r["RadL"] = new CornerRadius(Look.Round ? 8 : 0);
+            var fn = Look.Get("fonte"); Font = new FontFamily(fn == "" ? DefaultFont : fn + ", " + DefaultFont); r["Font"] = Font;
+            Face = new Typeface(Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal); Bold = new Typeface(Font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
             r["Accent"] = B(hex);
             Text = (Brush)r["Text"]; Text2 = (Brush)r["Text2"]; Bg = (Brush)r["Bg"]; Line = (Brush)r["Line"]; Accent = (Brush)r["Accent"];
-            Hover = B(Dark ? "#2D2D2D" : "#E5F3FF"); Selected = B(Dark ? "#4A4A4A" : "#CCE8FF"); SelHover = B(Dark ? "#555555" : "#BDE0FD");
-            Marquee = B("#40" + h); MarqueeLine = B("#" + h); BarBg = B(Dark ? "#404040" : "#E6E6E6"); Link = B(Dark ? "#99CCFF" : "#003E92");
+            if (c == null && own == null) { Hover = B(Dark ? "#2D2D2D" : "#E5F3FF"); Selected = B(Dark ? "#4A4A4A" : "#CCE8FF"); SelHover = B(Dark ? "#555555" : "#BDE0FD"); }
+            else { Hover = B("#1C" + h); Selected = B("#48" + h); SelHover = B("#5C" + h); }
+            Marquee = B("#40" + h); MarqueeLine = B("#" + h); BarBg = B(Dark ? "#40FFFFFF" : "#1A000000"); Link = B(Dark ? "#99CCFF" : "#003E92");
             Changed?.Invoke();
         }
     }
